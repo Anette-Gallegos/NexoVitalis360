@@ -24,6 +24,8 @@ INSTALLED_APPS = [
     "django.contrib.auth",  # requerido por SimpleJWT / AbstractBaseUser
     "rest_framework",
     "apps.core",
+    "apps.filiacion",
+    "apps.citas",
 ]
 
 MIDDLEWARE = [
@@ -92,10 +94,71 @@ SIMPLE_JWT = {
     "USER_ID_CLAIM": "user_id",
 }
 
+# ── Almacenamiento de archivos (consentimientos firmados): MinIO / S3 ──
+_MINIO_ENDPOINT = env("MINIO_ENDPOINT_URL")
+if _MINIO_ENDPOINT:
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": env("MINIO_BUCKET", "vitalis-docs"),
+                "endpoint_url": _MINIO_ENDPOINT,
+                "access_key": env("MINIO_ACCESS_KEY"),
+                "secret_key": env("MINIO_SECRET_KEY"),
+                "region_name": env("MINIO_REGION", "us-east-1"),
+                "addressing_style": "path",
+                "signature_version": "s3v4",
+                "file_overwrite": False,
+                "default_acl": None,
+                "querystring_auth": True,
+                "querystring_expire": 300,
+            },
+        },
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+else:
+    MEDIA_ROOT = BASE_DIR / "media"
+    MEDIA_URL = "/media/"
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
+
 # ── Localización ──
 LANGUAGE_CODE = "es-pe"
-TIME_ZONE = "UTC"
+TIME_ZONE = "America/Lima"
 USE_I18N = True
 USE_TZ = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ── Celery + PKG-02 (Citas y Agendas) ──
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", _REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", _REDIS_URL)
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "citas-despachar-notificaciones": {
+        "task": "apps.citas.tasks.despachar_notificaciones_pendientes",
+        "schedule": 60.0,
+    },
+    "citas-liberar-slots-expirados": {
+        "task": "apps.citas.tasks.liberar_slots_expirados",
+        "schedule": 60.0,
+    },
+}
+
+CITAS_DISTRITOS_COBERTURA = [
+    "Cercado",
+    "Yanahuara",
+    "Cayma",
+    "Cerro Colorado",
+    "José Luis Bustamante y Rivero",
+]
+CITAS_PRETRIAJE_VIGENCIA_DIAS = 30
+CITAS_MAX_SLOTS_LOTE = 600
+CITAS_PROVEEDOR_VIDEO = "apps.citas.integraciones.GoogleMeetMockProvider"
+CITAS_NOTIFICADOR = "apps.citas.integraciones.NotificadorPorDefecto"
+CITAS_MODELO_PAQUETES = "pagos.PaqueteSesiones"   # label.Modelo de PKG-05
+CITAS_MODELO_PAGOS = "pagos.PagoVoucher"          # label.Modelo de PKG-05
+# SOLO desarrollo hasta que exista PKG-05. `manage.py check --deploy` lo marca como error.
+CITAS_OMITIR_RESPALDO_FINANCIERO = env("CITAS_OMITIR_RESPALDO_FINANCIERO", "0") in ("1", "true", "True")
