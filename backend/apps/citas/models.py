@@ -49,7 +49,7 @@ class Especialista(AuditableModel):
         db_column="id_especialidad",
         related_name="especialistas",
     )
-    nro_colegiatura_cmp = models.CharField(max_length=20, unique=True)
+    nro_colegiatura_cmp = models.CharField(max_length=20, unique=True, null=True, blank=True)
     rne_subespecialidad = models.CharField(max_length=20, blank=True, default="")
     tarifa_base_consulta = models.DecimalField(
         max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]

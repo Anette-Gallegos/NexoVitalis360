@@ -13,6 +13,7 @@ import type {
   PacienteOpcion,
   Paginado,
   PayloadActualizarEspecialista,
+  PayloadCrearEspecialidad,
   PayloadCrearEspecialista,
   PayloadGenerarLote,
   PayloadPrecondiciones,
@@ -72,7 +73,7 @@ export const citasApi = {
     const { data } = await axiosClient.get<Especialidad[]>(`${base}/especialidades/`)
     return data
   },
-  async crearEspecialidad(payload: Pick<Especialidad, 'nombre' | 'area_clinica'> & { duracion_default_min?: number }) {
+  async crearEspecialidad(payload: PayloadCrearEspecialidad): Promise<Especialidad> {
     const { data } = await axiosClient.post<Especialidad>(`${base}/especialidades/`, payload)
     return data
   },

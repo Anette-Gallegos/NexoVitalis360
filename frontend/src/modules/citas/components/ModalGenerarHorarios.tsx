@@ -6,7 +6,7 @@ import { useEspecialistas, useGenerarLote } from '../hooks'
 import { DIAS_SEMANA, generarLoteSchema, type GenerarLoteForm } from '../schemas'
 import type { DiaSemana } from '../types'
 import { hoyLima, minutosDe, sumarDias } from '../utils'
-import { Aviso, BloqueError, Boton, Campo, Modal, claseInput } from './ui'
+import { Aviso, BloqueError, Boton, Campo, Modal, claseInput, useCierreSeguro } from './ui'
 
 const INDICE_DIA: Record<DiaSemana, number> = { LUN: 1, MAR: 2, MIE: 3, JUE: 4, VIE: 5, SAB: 6, DOM: 0 }
 const ETIQUETA_DIA: Record<DiaSemana, string> = {
@@ -36,7 +36,7 @@ export default function ModalGenerarHorarios({ idEspecialistaInicial = '', onClo
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<GenerarLoteForm>({
     resolver: zodResolver(generarLoteSchema),
     defaultValues: {
@@ -50,7 +50,8 @@ export default function ModalGenerarHorarios({ idEspecialistaInicial = '', onClo
       consultorio_ubicacion: '',
     },
   })
-
+  
+  const cerrar = useCierreSeguro(isDirty, generar.isPending, onClose)
   const dias = watch('dias_semana')
   const ini = watch('fecha_inicio')
   const fin = watch('fecha_fin')
@@ -73,7 +74,7 @@ export default function ModalGenerarHorarios({ idEspecialistaInicial = '', onClo
     const actual = new Set(dias ?? [])
     if (actual.has(d)) actual.delete(d)
     else actual.add(d)
-    setValue('dias_semana', DIAS_SEMANA.filter((x) => actual.has(x)), { shouldValidate: true })
+    setValue('dias_semana', DIAS_SEMANA.filter((x) => actual.has(x)), { shouldValidate: true, shouldDirty: true })
   }
 
   const enviar = handleSubmit(async (v) => {

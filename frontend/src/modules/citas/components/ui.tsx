@@ -70,15 +70,33 @@ export function Campo({
   error,
   children,
   className = '',
+  requerido = false,
+  opcional = false,
 }: {
   etiqueta: string
   error?: string
   children: ReactNode
   className?: string
+  requerido?: boolean
+  opcional?: boolean
 }) {
   return (
     <label className={`block text-sm ${className}`}>
-      <span className="mb-1 block font-medium text-slate-700">{etiqueta}</span>
+      <span className="mb-1 block font-medium text-slate-700">
+        {etiqueta}
+        {requerido && (
+          <span data-testid="MARCA_REQUERIDO" aria-hidden="true" className="text-red-600">
+            {' '}
+            *
+          </span>
+        )}
+        {opcional && (
+          <span data-testid="MARCA_OPCIONAL" className="font-normal text-slate-500">
+            {' '}
+            (opcional)
+          </span>
+        )}
+      </span>
       {children}
       {error && (
         <span role="alert" className="mt-1 block text-xs text-red-600">

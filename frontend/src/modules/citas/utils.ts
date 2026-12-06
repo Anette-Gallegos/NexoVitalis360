@@ -1,4 +1,4 @@
-import type { EstadoCita, EstadoSlot, Modalidad } from './types'
+import type { AreaClinica, EstadoCita, EstadoSlot, Modalidad } from './types'
 
 export const ETIQUETA_ESTADO: Record<EstadoCita, string> = {
   SOLICITADA: 'Solicitada',
@@ -9,6 +9,14 @@ export const ETIQUETA_ESTADO: Record<EstadoCita, string> = {
   CANCELADA: 'Cancelada',
   REPROGRAMADA: 'Reprogramada',
   NO_ASISTIO: 'No asistió',
+}
+
+export const ETIQUETA_AREA: Record<AreaClinica, string> = {
+  MEDICINA: 'Medicina',
+  PSICOLOGIA: 'Psicología',
+  NUTRICION: 'Nutrición',
+  LENGUAJE: 'Lenguaje',
+  ESTIMULACION: 'Estimulación',
 }
 
 export const CLASE_ESTADO: Record<EstadoCita, string> = {

@@ -6,6 +6,7 @@ import type {
   FiltrosEspecialistas,
   FiltrosHorarios,
   PayloadActualizarEspecialista,
+  PayloadCrearEspecialidad,
   PayloadCrearEspecialista,
   PayloadGenerarLote,
   PayloadPrecondiciones,
@@ -43,6 +44,14 @@ export function useCuentaRegresiva(expiraEnMs: number | null): number | null {
   }, [expiraEnMs])
   if (expiraEnMs === null) return null
   return Math.max(0, Math.ceil((expiraEnMs - ahora) / 1000))
+}
+
+export function useCrearEspecialidad() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: PayloadCrearEspecialidad) => citasApi.crearEspecialidad(p),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['citas', 'especialidades'] }),
+  })
 }
 
 // ───────── Lecturas ─────────

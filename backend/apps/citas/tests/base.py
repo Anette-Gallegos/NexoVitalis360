@@ -51,6 +51,7 @@ class CitasTestMixin:
             CITAS_DISTRITOS_COBERTURA=["Yanahuara", "Cercado", "José Luis Bustamante y Rivero"],
             CITAS_PRETRIAJE_VIGENCIA_DIAS=30,
             CITAS_MAX_SLOTS_LOTE=600,
+            CITAS_OMITIR_RESPALDO_FINANCIERO=False,   # <-- nueva: el .env de desarrollo no debe afectar a los tests
             CITAS_PROVEEDOR_VIDEO="apps.citas.integraciones.GoogleMeetMockProvider",
             CITAS_NOTIFICADOR="apps.citas.integraciones.NotificadorPorDefecto",
         )

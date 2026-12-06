@@ -1,4 +1,4 @@
-import type { EstadoCita } from './types'
+import type { AreaClinica, EstadoCita } from './types'
 import { TRANSICIONES, ahoraLima, inicioCitaMs } from './utils'
 
 export const ROL = {
@@ -110,4 +110,19 @@ export function evaluarVentana(
     mensaje: `Faltan ${h} h: excepción de caso fortuito (antes de las 08:00 a. m.). El motivo debe tener al menos 15 caracteres.`,
     minMotivo: 15,
   }
+}
+
+// Espejo de AREA_POR_ADMIN del backend: un admin de área solo crea especialidades de su área.
+const AREA_POR_ADMIN: Record<string, AreaClinica> = {
+  [ROL.ADMIN_MEDICINA]: 'MEDICINA',
+  [ROL.ADMIN_NUTRICION]: 'NUTRICION',
+  [ROL.ADMIN_PSICOLOGIA]: 'PSICOLOGIA',
+}
+const TODAS_LAS_AREAS: AreaClinica[] = ['MEDICINA', 'PSICOLOGIA', 'NUTRICION', 'LENGUAJE', 'ESTIMULACION']
+
+export function areasPermitidas(rol: string | undefined): AreaClinica[] {
+  const r = rol ?? ''
+  if (r === ROL.GERENTE || r === ROL.SECRETARIA) return TODAS_LAS_AREAS
+  const area = AREA_POR_ADMIN[r]
+  return area ? [area] : []
 }

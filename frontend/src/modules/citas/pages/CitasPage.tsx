@@ -54,7 +54,9 @@ export default function CitasPage() {
 
       <div role="tabpanel">
         {pestana === 'AGENDA' && <AgendaPage rol={usuario.rol} />}
-        {pestana === 'ESPECIALISTAS' && permisos.puedeVerGestion && <EspecialistasPage puedeGestionar={permisos.puedeGestionar} />}
+        {pestana === 'ESPECIALISTAS' && permisos.puedeVerGestion && (
+          <EspecialistasPage puedeGestionar={permisos.puedeGestionar} rol={usuario.rol} />
+        )}
         {pestana === 'HORARIOS' && permisos.puedeVerGestion && <HorariosPage puedeGestionar={permisos.puedeGestionar} />}
       </div>
     </div>

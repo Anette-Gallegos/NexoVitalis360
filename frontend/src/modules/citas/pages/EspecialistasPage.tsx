@@ -2,14 +2,26 @@ import { useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { interpretarError } from '../errors'
 import ModalConfirmacion from '../components/ModalConfirmacion'
+import ModalEspecialidad from '../components/ModalEspecialidad'
 import ModalEspecialista from '../components/ModalEspecialista'
 import { Aviso, BloqueError, Boton, Cargando, claseInput } from '../components/ui'
 import { useBajaEspecialista, useEspecialidades, useEspecialistas } from '../hooks'
+import { areasPermitidas } from '../permisos'
 import type { Especialista } from '../types'
+import { ETIQUETA_AREA } from '../utils'
 
-type Modal = null | { tipo: 'form'; especialista: Especialista | null } | { tipo: 'baja'; especialista: Especialista }
+type Modal =
+  | null
+  | { tipo: 'form'; especialista: Especialista | null }
+  | { tipo: 'baja'; especialista: Especialista }
+  | { tipo: 'especialidad' }
 
-export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: boolean }) {
+interface Props {
+  puedeGestionar: boolean
+  rol: string
+}
+
+export default function EspecialistasPage({ puedeGestionar, rol }: Props) {
   const [idEspecialidad, setIdEspecialidad] = useState('')
   const [estado, setEstado] = useState<'' | 'true' | 'false'>('')
   const [modal, setModal] = useState<Modal>(null)
@@ -21,6 +33,7 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
     activo: estado === '' ? undefined : estado === 'true',
   })
   const baja = useBajaEspecialista()
+  const areas = areasPermitidas(rol)
 
   useEffect(() => {
     if (!aviso) return undefined
@@ -61,11 +74,35 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
           </select>
         </div>
         {puedeGestionar && (
-          <Boton data-testid="BTN_NUEVO_ESPECIALISTA_001" variante="primario" onClick={() => setModal({ tipo: 'form', especialista: null })}>
-            <Plus className="h-4 w-4" /> Nuevo especialista
-          </Boton>
+          <div className="flex flex-wrap gap-2">
+            {areas.length > 0 && (
+              <Boton data-testid="BTN_NUEVA_ESPECIALIDAD_001" onClick={() => setModal({ tipo: 'especialidad' })}>
+                <Plus className="h-4 w-4" /> Nueva especialidad
+              </Boton>
+            )}
+            <Boton
+              data-testid="BTN_NUEVO_ESPECIALISTA_001"
+              variante="primario"
+              onClick={() => setModal({ tipo: 'form', especialista: null })}
+            >
+              <Plus className="h-4 w-4" /> Nuevo especialista
+            </Boton>
+          </div>
         )}
       </div>
+
+      {(especialidades.data ?? []).length > 0 && (
+        <ul data-testid="LST_ESPECIALIDADES_001" className="flex flex-wrap gap-1.5" aria-label="Especialidades registradas">
+          {(especialidades.data ?? []).map((e) => (
+            <li
+              key={e.id_especialidad}
+              className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700"
+            >
+              {e.nombre} · {ETIQUETA_AREA[e.area_clinica]}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {aviso && (
         <Aviso tipo="exito" testId="AVISO_ESPECIALISTAS_001">
@@ -82,7 +119,7 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
               <tr>
                 <th className="px-3 py-2">Especialista</th>
                 <th className="px-3 py-2">Especialidad</th>
-                <th className="px-3 py-2">CMP</th>
+                <th className="px-3 py-2">N° colegiatura</th>
                 <th className="px-3 py-2">RNE</th>
                 <th className="px-3 py-2 text-right">Tarifa (S/)</th>
                 {mostrarHonorario && <th className="px-3 py-2 text-right">Honorario %</th>}
@@ -102,14 +139,14 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
                 <tr key={e.id_especialista} data-testid={`FILA_ESPECIALISTA_${e.id_especialista}`}>
                   <td className="px-3 py-2 font-medium text-slate-900">{e.nombre_completo}</td>
                   <td className="px-3 py-2">{e.especialidad_nombre}</td>
-                  <td className="px-3 py-2 font-mono text-xs">{e.nro_colegiatura_cmp}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{e.nro_colegiatura_cmp || '—'}</td>
                   <td className="px-3 py-2 font-mono text-xs">{e.rne_subespecialidad || '—'}</td>
                   <td className="px-3 py-2 text-right">{e.tarifa_base_consulta}</td>
                   {mostrarHonorario && <td className="px-3 py-2 text-right">{e.porcentaje_honorario ?? '—'}</td>}
                   <td className="px-3 py-2">
                     <span
                       className={`rounded-full border px-2 py-0.5 text-xs ${
-                        e.activo ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-slate-100 text-slate-600'
+                        e.activo ? 'border-green-200 bg-green-50 text-green-800' : 'border-slate-300 bg-slate-100 text-slate-600'
                       }`}
                     >
                       {e.activo ? 'Activo' : 'Inactivo'}
@@ -118,7 +155,10 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
                   {puedeGestionar && (
                     <td className="px-3 py-2">
                       <div className="flex gap-1.5">
-                        <Boton data-testid={`BTN_EDITAR_ESPECIALISTA_${e.id_especialista}`} onClick={() => setModal({ tipo: 'form', especialista: e })}>
+                        <Boton
+                          data-testid={`BTN_EDITAR_ESPECIALISTA_${e.id_especialista}`}
+                          onClick={() => setModal({ tipo: 'form', especialista: e })}
+                        >
                           <Pencil className="h-3.5 w-3.5" /> Editar
                         </Boton>
                         <Boton
@@ -141,6 +181,16 @@ export default function EspecialistasPage({ puedeGestionar }: { puedeGestionar: 
       {modal?.tipo === 'form' && (
         <ModalEspecialista
           especialista={modal.especialista}
+          onClose={() => setModal(null)}
+          onGuardado={(m) => {
+            setModal(null)
+            setAviso(m)
+          }}
+        />
+      )}
+      {modal?.tipo === 'especialidad' && (
+        <ModalEspecialidad
+          areas={areas}
           onClose={() => setModal(null)}
           onGuardado={(m) => {
             setModal(null)

@@ -1,16 +1,9 @@
 import { z } from 'zod'
 
 export const DIAS_SEMANA = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB', 'DOM'] as const
+export const AREAS_CLINICAS = ['MEDICINA', 'PSICOLOGIA', 'NUTRICION', 'LENGUAJE', 'ESTIMULACION'] as const
 const HORA_RE = /^\d{2}:\d{2}$/
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/
-
-const decimal = (etiqueta: string, max?: number) =>
-  z
-    .string()
-    .trim()
-    .min(1, `${etiqueta} es obligatoria`)
-    .refine((v) => /^\d+(\.\d{1,2})?$/.test(v), 'Use un número con hasta 2 decimales')
-    .refine((v) => max === undefined || Number(v) <= max, `El máximo es ${max}`)
 
 // ───────── Reserva (MDL_RESERVAR_CITA_001) ─────────
 export const reservaSchema = z
@@ -45,32 +38,88 @@ export const reprogramarSchema = (minMotivo: number) =>
     motivo_cambio: z.string().trim().min(minMotivo, `El motivo debe tener al menos ${minMotivo} caracteres`),
   })
 
+// ───────── Validadores reutilizables ─────────
+/** Devuelve el mensaje de error, o null si el documento es válido para su tipo. */
+export function validarDocumento(tipo: string, valor: string): string | null {
+  if (!valor) return 'Ingrese el número de documento'
+  if (tipo === 'DNI') {
+    return /^\d{8}$/.test(valor) ? null : 'El DNI debe tener exactamente 8 dígitos numéricos'
+  }
+  if (tipo === 'CE') {
+    return /^[A-Za-z0-9]{9,12}$/.test(valor)
+      ? null
+      : 'El carné de extranjería debe tener de 9 a 12 caracteres alfanuméricos'
+  }
+  return /^[A-Za-z0-9]{6,12}$/.test(valor) ? null : 'El pasaporte debe tener de 6 a 12 caracteres alfanuméricos'
+}
+
+/** Número > 0 con hasta 2 decimales (punto decimal) y, opcionalmente, un máximo. */
+function validarDecimalPositivo(valor: string, articulo: 'La' | 'El', nombre: string, max?: number): string | null {
+  if (!valor) return `Ingrese ${articulo.toLowerCase()} ${nombre}`
+  if (!/^\d+(\.\d{1,2})?$/.test(valor)) {
+    return `${articulo} ${nombre} debe ser un número válido (use punto y hasta 2 decimales)`
+  }
+  const n = Number(valor)
+  if (!(n > 0)) return `${articulo} ${nombre} debe ser mayor que 0`
+  if (max !== undefined && n > max) return `${articulo} ${nombre} no puede superar ${max}`
+  return null
+}
+
 // ───────── Especialista (GUI-0009) ─────────
 export const especialistaSchema = (modo: 'crear' | 'editar') =>
   z
     .object({
       tipo_documento: z.enum(['DNI', 'CE', 'PASAPORTE']),
       nro_documento: z.string().trim(),
-      nombres: z.string().trim(),
-      apellidos: z.string().trim(),
-      email: z.string().trim().email('Correo inválido').or(z.literal('')),
-      telefono: z.string().trim().max(30),
+      nombres: z.string().trim().max(150, 'Máximo 150 caracteres'),
+      apellidos: z.string().trim().max(150, 'Máximo 150 caracteres'),
+      email: z.string().trim().max(254, 'Máximo 254 caracteres'),
+      telefono: z.string().trim().max(30, 'Máximo 30 caracteres'),
       id_especialidad: z.string().uuid('Seleccione una especialidad'),
-      nro_colegiatura_cmp: z.string().trim().min(1, 'El CMP es obligatorio').max(20, 'Máximo 20 caracteres'),
-      rne_subespecialidad: z.string().trim().max(20, 'Máximo 20 caracteres'),
-      tarifa_base_consulta: decimal('La tarifa'),
-      porcentaje_honorario: decimal('El porcentaje', 100),
+      nro_colegiatura_cmp: z.string().trim().max(20, 'Máximo 20 caracteres'), // opcional
+      rne_subespecialidad: z.string().trim().max(20, 'Máximo 20 caracteres'), // opcional
+      tarifa_base_consulta: z.string().trim(),
+      porcentaje_honorario: z.string().trim(),
       activo: z.boolean(),
     })
     .superRefine((v, ctx) => {
-      if (modo !== 'crear') return
-      if (v.nro_documento.length < 8) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nro_documento'], message: 'Documento inválido (mínimo 8)' })
+      const agregar = (path: string, message: string) =>
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+
+      if (modo === 'crear') {
+        const doc = validarDocumento(v.tipo_documento, v.nro_documento)
+        if (doc) agregar('nro_documento', doc)
+        if (!v.nombres) agregar('nombres', 'Ingrese los nombres')
+        if (!v.apellidos) agregar('apellidos', 'Ingrese los apellidos')
+
+        if (!v.email) agregar('email', 'Ingrese el correo')
+        else if (!z.string().email().safeParse(v.email).success) agregar('email', 'Ingrese un correo válido')
+
+        const digitos = v.telefono.replace(/\D/g, '')
+        if (!v.telefono) agregar('telefono', 'Ingrese el teléfono')
+        else if (!/^[+\d\s()-]+$/.test(v.telefono) || digitos.length < 7 || digitos.length > 15) {
+          agregar('telefono', 'Teléfono inválido (7 a 15 dígitos)')
+        }
       }
-      if (!v.nombres) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nombres'], message: 'Obligatorio' })
-      if (!v.apellidos) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['apellidos'], message: 'Obligatorio' })
+
+      const tarifa = validarDecimalPositivo(v.tarifa_base_consulta, 'La', 'tarifa')
+      if (tarifa) agregar('tarifa_base_consulta', tarifa)
+      const honorario = validarDecimalPositivo(v.porcentaje_honorario, 'El', 'porcentaje', 100)
+      if (honorario) agregar('porcentaje_honorario', honorario)
     })
 export type EspecialistaForm = z.infer<ReturnType<typeof especialistaSchema>>
+
+// ───────── Especialidad ─────────
+export const especialidadSchema = z.object({
+  nombre: z.string().trim().min(3, 'El nombre debe tener al menos 3 caracteres').max(100, 'Máximo 100 caracteres'),
+  area_clinica: z.enum(AREAS_CLINICAS, { errorMap: () => ({ message: 'Seleccione un área clínica' }) }),
+  duracion_default_min: z
+    .number({ invalid_type_error: 'Indique la duración' })
+    .int('Debe ser un número entero')
+    .min(10, 'Mínimo 10 minutos')
+    .max(240, 'Máximo 240 minutos'),
+})
+export type EspecialidadForm = z.infer<typeof especialidadSchema>
 
 // ───────── Generador de horarios (MDL_GENERAR_HORARIOS_001) ─────────
 export const generarLoteSchema = z

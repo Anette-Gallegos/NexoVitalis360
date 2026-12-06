@@ -6,7 +6,7 @@ import { evaluarVentana } from '../permisos'
 import { reprogramarSchema } from '../schemas'
 import type { CitaDetalle, CitaLista, Horario } from '../types'
 import { formatoFechaCorta, formatoHora, hoyLima, sumarDias } from '../utils'
-import { BloqueError, Boton, Campo, Cargando, Modal, claseInput } from './ui'
+import { BloqueError, Boton, Campo, Cargando, Modal, claseInput, useCierreSeguro } from './ui'
 
 interface Props {
   cita: CitaLista
@@ -45,6 +45,9 @@ export default function ModalReprogramarCita({ cita, rol, onClose, onReprogramad
     page_size: 100,
   })
   const reprogramar = useReprogramarCita()
+
+  const sucio = idHorario !== '' || motivo.trim() !== '' || idEspecialista !== cita.id_especialista
+  const cerrar = useCierreSeguro(sucio, reprogramar.isPending, onClose)
 
   const franjas = useMemo(() => {
     const grupos = new Map<string, Horario[]>()
@@ -87,7 +90,7 @@ export default function ModalReprogramarCita({ cita, rol, onClose, onReprogramad
     <Modal
       titulo={`Reprogramar cita ${cita.codigo_cita}`}
       testId="MDL_REPROGRAMAR_CITA_001"
-      onClose={onClose}
+      onClose={cerrar}
       ancho="max-w-3xl"
       pie={
         <>

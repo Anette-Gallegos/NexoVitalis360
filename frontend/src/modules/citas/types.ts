@@ -56,7 +56,7 @@ export interface Especialista {
   id_especialidad: string
   especialidad_nombre: string
   area_clinica: AreaClinica
-  nro_colegiatura_cmp: string
+  nro_colegiatura_cmp: string | null
   rne_subespecialidad: string
   tarifa_base_consulta: string
   /** Solo lo devuelve el backend a roles administrativos y al propio especialista. */
@@ -187,7 +187,7 @@ export interface PayloadCrearEspecialista {
     telefono?: string
   }
   id_especialidad: string
-  nro_colegiatura_cmp: string
+  nro_colegiatura_cmp?: string
   rne_subespecialidad?: string
   tarifa_base_consulta: string
   porcentaje_honorario: string
@@ -200,6 +200,12 @@ export interface PayloadActualizarEspecialista {
   tarifa_base_consulta?: string
   porcentaje_honorario?: string
   activo?: boolean
+}
+
+export interface PayloadCrearEspecialidad {
+  nombre: string
+  area_clinica: AreaClinica
+  duracion_default_min: number
 }
 
 // ───────── Filtros ─────────

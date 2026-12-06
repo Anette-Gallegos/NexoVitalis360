@@ -88,7 +88,9 @@ class EspecialistaCrearSerializer(serializers.Serializer):
     id_persona = serializers.UUIDField(required=False)
     persona = PersonaEspecialistaSerializer(required=False)
     id_especialidad = serializers.UUIDField()
-    nro_colegiatura_cmp = serializers.CharField(max_length=20)
+    nro_colegiatura_cmp = serializers.CharField(
+        max_length=20, required=False, allow_blank=True, allow_null=True, default=None
+    )
     rne_subespecialidad = serializers.CharField(max_length=20, required=False, allow_blank=True, default="")
     tarifa_base_consulta = serializers.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal("0")
@@ -101,7 +103,9 @@ class EspecialistaCrearSerializer(serializers.Serializer):
     def validate(self, attrs):
         if bool(attrs.get("id_persona")) == bool(attrs.get("persona")):
             raise serializers.ValidationError("Envíe exactamente uno: id_persona o persona.")
-        if Especialista.all_objects.filter(nro_colegiatura_cmp=attrs["nro_colegiatura_cmp"]).exists():
+        cmp = (attrs.get("nro_colegiatura_cmp") or "").strip() or None
+        attrs["nro_colegiatura_cmp"] = cmp
+        if cmp and Especialista.all_objects.filter(nro_colegiatura_cmp=cmp).exists():
             raise serializers.ValidationError({"nro_colegiatura_cmp": "El CMP ya está registrado."})
         return attrs
 
@@ -123,6 +127,9 @@ class EspecialistaActualizarSerializer(serializers.ModelSerializer):
         ]
 
     def validate_nro_colegiatura_cmp(self, valor):
+        valor = (valor or "").strip() or None
+        if valor is None:  # vaciar el CMP es válido
+            return None
         # El UniqueValidator de DRF no ve registros con baja lógica, pero el UNIQUE de BD sí.
         qs = Especialista.all_objects.filter(nro_colegiatura_cmp=valor)
         if self.instance is not None:
