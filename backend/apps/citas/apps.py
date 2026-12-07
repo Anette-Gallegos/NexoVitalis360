@@ -9,3 +9,4 @@ class CitasConfig(AppConfig):
 
     def ready(self):
         from . import checks  # noqa: F401  (registra los system checks)
+        from . import signals  # noqa: F401  (registra receptores de señales)

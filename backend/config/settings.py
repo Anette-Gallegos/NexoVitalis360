@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.filiacion",
     "apps.citas",
+    "apps.historia_clinica",
 ]
 
 MIDDLEWARE = [
