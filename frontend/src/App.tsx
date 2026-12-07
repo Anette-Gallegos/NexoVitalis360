@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import MainLayout from './components/layout/MainLayout'
 import { NAV_ITEMS } from './config/navigation'
+import { ITEM_NAV_HC, RUTA_BASE_HC } from './modules/historia_clinica/rutas'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
@@ -17,8 +18,13 @@ const CampanasPage = lazy(() => import('./modules/filiacion/pages/CampanasPage')
 // PKG-02: Citas y Agendas
 const CitasPage = lazy(() => import('./modules/citas/pages/CitasPage'))
 
+// PKG-03: Historia Clínica Digital y Terapias
+const HistoriaClinicaPage = lazy(() => import('./modules/historia_clinica/pages/HistoriaClinicaPage'))
+const ExpedientePage = lazy(() => import('./modules/historia_clinica/pages/ExpedientePage'))
+
 // Ítems del menú que ya tienen página real (el resto muestra el placeholder)
-const CLAVES_IMPLEMENTADAS = new Set(['INICIO', 'PACIENTES', 'CITAS'])
+const CLAVES_IMPLEMENTADAS = new Set(['INICIO', 'PACIENTES', 'CITAS', ...(ITEM_NAV_HC ? [ITEM_NAV_HC.key] : [])])
+const RUTA_HC = RUTA_BASE_HC.replace(/^\//, '')
 
 const Cargando = () => (
   <div className="flex h-screen items-center justify-center text-teal-600">
@@ -40,6 +46,9 @@ export default function App() {
             <Route path="pacientes/:id" element={<PacienteDetallePage />} />
 
             <Route path="citas" element={<CitasPage />} />
+
+            <Route path={RUTA_HC} element={<HistoriaClinicaPage />} />
+            <Route path={`${RUTA_HC}/:pacienteId`} element={<ExpedientePage />} />
 
             {NAV_ITEMS.filter((i) => !CLAVES_IMPLEMENTADAS.has(i.key)).map((i) => (
               <Route
