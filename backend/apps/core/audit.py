@@ -12,7 +12,7 @@ from django.apps import apps
 from django.core.serializers.json import DjangoJSONEncoder
 
 CAMPOS_SENSIBLES = frozenset(
-    {"password", "password_hash", "token", "token_sesion_hash", "pin_acceso"}
+    {"password", "password_hash", "token", "token_sesion_hash", "pin_acceso", "url_enlace_meet"}
 )
 MASCARA = "***"
 MASCARA_CAMBIO = "***[MODIFICADO]"
