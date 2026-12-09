@@ -161,7 +161,7 @@ def _direccion_con_cobertura(direccion: str) -> bool:
 
 def _sesiones_comprometidas(id_paquete, excluir_cita_id=None) -> int:
     qs = Cita.objects.filter(
-        id_paquete_usado=id_paquete, estado_cita__in=C.ESTADOS_COMPROMETEN_PAQUETE
+        paquete_usado=id_paquete, estado_cita__in=C.ESTADOS_COMPROMETEN_PAQUETE
     )
     if excluir_cita_id:
         qs = qs.exclude(pk=excluir_cita_id)
@@ -626,6 +626,8 @@ def _aplicar_transicion(
     if nuevo_estado == C.EstadoCita.ATENDIDA:
         if cita.id_paquete_usado:
             PaquetesSesiones.descontar_sesion(cita.id_paquete_usado)
+            cita.sesion_descontada = True
+            campos.append("sesion_descontada")
         cita.elegible_liquidacion = True
         campos.append("elegible_liquidacion")
 

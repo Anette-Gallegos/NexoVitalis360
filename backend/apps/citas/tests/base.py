@@ -70,6 +70,23 @@ class CitasTestMixin:
         self.paciente, self.apoderado = crear_paciente_habilitado()
         self.horario = crear_horario(self.especialista, futuro_local(dias=3, hora=10))
 
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.finanzas.models import PaqueteSesiones
+
+        paquete_real = PaqueteSesiones.objects.create(
+            paciente=self.paciente,
+            especialidad=self.especialidad,
+            nombre_plan="Plan Test",
+            sesiones_totales=10,
+            sesiones_restantes=10,
+            precio_lista=500,
+            monto_pagado=500,
+            fecha_vencimiento=timezone.now().date() + timedelta(days=90),
+            estado="ACTIVO",
+        )
+        self.paquetes.paquete.pk = paquete_real.pk
+
     def _parchar(self, destino, *args, **kwargs):
         p = mock.patch(destino, *args, **kwargs)
         objeto = p.start()
