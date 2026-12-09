@@ -26,6 +26,14 @@ const CitasPage = lazy(() => import('./modules/citas/pages/CitasPage'))
 const HistoriaClinicaPage = lazy(() => import('./modules/historia_clinica/pages/HistoriaClinicaPage'))
 const ExpedientePage = lazy(() => import('./modules/historia_clinica/pages/ExpedientePage'))
 
+// PKG-04: Telemedicina y Calidad (rutas autenticadas)
+const TeleconsultaPage = lazy(() => import('./modules/telemedicina/pages/TeleconsultaPage'))
+const TeleconsultaSalaPage = lazy(() => import('./modules/telemedicina/pages/TeleconsultaSalaPage'))
+const CalidadDashboardPage = lazy(() => import('./modules/telemedicina/pages/CalidadDashboardPage'))
+// PKG-04: rutas públicas (sin login)
+const EncuestaPublicaPage = lazy(() => import('./modules/telemedicina/pages/EncuestaPublicaPage'))
+const AccesoPublicoPage = lazy(() => import('./modules/telemedicina/pages/AccesoPublicoPage'))
+
 // PKG-05: Paquetes, Caja/Facturación SUNAT y Honorarios
 const CajaPagosPage = lazy(() => import('./modules/finanzas/pages/CajaPagosPage'))
 const PaquetesPage = lazy(() => import('./modules/finanzas/pages/PaquetesPage'))
@@ -35,7 +43,18 @@ const HonorariosPage = lazy(() => import('./modules/finanzas/pages/HonorariosPag
 const RUTAS_FINANZAS = ['/finanzas/caja', '/finanzas/paquetes', '/finanzas/honorarios']
 
 // Ítems del menú que ya tienen página real (el resto muestra el placeholder)
-const CLAVES_IMPLEMENTADAS = new Set(['INICIO', 'PACIENTES', 'CITAS', 'SEGURIDAD', 'BI', 'AUDITORIA', 'NOTIFICACIONES', ...(ITEM_NAV_HC ? [ITEM_NAV_HC.key] : [])])
+const CLAVES_IMPLEMENTADAS = new Set([
+  'INICIO',
+  'PACIENTES',
+  'CITAS',
+  'SEGURIDAD',
+  'BI',
+  'AUDITORIA',
+  'NOTIFICACIONES',
+  'TELECONSULTA',
+  'CALIDAD',
+  ...(ITEM_NAV_HC ? [ITEM_NAV_HC.key] : []),
+])
 const RUTA_HC = RUTA_BASE_HC.replace(/^\//, '')
 
 const Cargando = () => (
@@ -49,6 +68,11 @@ export default function App() {
     <Suspense fallback={<Cargando />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+
+        {/* PKG-04: rutas PÚBLICAS, fuera del guard de autenticación y del layout con menú */}
+        <Route path="/encuesta/:token" element={<EncuestaPublicaPage />} />
+        <Route path="/teleconsulta/acceso/:token" element={<AccesoPublicoPage />} />
+
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
             <Route index element={<DashboardPage />} />
@@ -62,6 +86,10 @@ export default function App() {
             <Route path="gobernanza/auditoria" element={<AuditoriaPage />} />
             <Route path="gobernanza/notificaciones" element={<NotificacionesPage />} />
             <Route path="gobernanza/bi" element={<BIPage />} />
+
+            <Route path="teleconsulta" element={<TeleconsultaPage />} />
+            <Route path="teleconsulta/sala/:citaId" element={<TeleconsultaSalaPage />} />
+            <Route path="calidad" element={<CalidadDashboardPage />} />
 
             <Route path="finanzas/caja" element={<CajaPagosPage />} />
             <Route path="finanzas/paquetes" element={<PaquetesPage />} />

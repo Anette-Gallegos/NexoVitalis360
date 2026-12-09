@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.historia_clinica",
     "apps.finanzas",
     "apps.gobernanza",
+    "apps.telemedicina",
 ]
 
 AUDITORIA_PROXIES_CONFIABLES = set(filter(None, env("AUDITORIA_PROXIES_CONFIABLES", "").split(",")))
@@ -210,3 +211,17 @@ FINANZAS_EMISOR = {
     "razon_social": env("FINANZAS_EMISOR_RAZON_SOCIAL", "NexoVitalis360 S.A.C."),
     "direccion": env("FINANZAS_EMISOR_DIRECCION", "Lima, Perú"),
 }
+
+# ───────── PKG-04 Telemedicina ─────────
+TELEMEDICINA_SANDBOX = os.environ.get("TELEMEDICINA_SANDBOX", "True").lower() in ("1", "true", "yes")
+TELEMEDICINA_SANDBOX_URL_BASE = os.environ.get("TELEMEDICINA_SANDBOX_URL_BASE", "https://meet.jit.si/NexoVitalis360-")
+TELEMEDICINA_FRONTEND_URL = os.environ.get("TELEMEDICINA_FRONTEND_URL", "http://localhost:5173")
+TELEMEDICINA_MEET_TIMEOUT = 10
+TELEMEDICINA_THROTTLE_ACCESO = "30/min"
+TELEMEDICINA_THROTTLE_VALIDAR = "60/hour"
+TELEMEDICINA_THROTTLE_RESPONDER = "10/hour"
+# Solo con TELEMEDICINA_SANDBOX=False
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "")
+GOOGLE_OAUTH_REFRESH_TOKEN = os.environ.get("GOOGLE_OAUTH_REFRESH_TOKEN", "")
+GOOGLE_CALENDAR_ID = os.environ.get("GOOGLE_CALENDAR_ID", "primary")

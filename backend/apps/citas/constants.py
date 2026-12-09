@@ -63,6 +63,8 @@ class TipoEvento(models.TextChoices):
     REPROGRAMACION = "REPROGRAMACION", "Reprogramación"
     CANCELACION = "CANCELACION", "Cancelación"
     ALERTA_ROJA = "ALERTA_ROJA", "Alerta roja"
+    ENCUESTA = "ENCUESTA", "Encuesta de satisfacción"
+    ALERTA_CALIDAD = "ALERTA_CALIDAD", "Alerta de calidad"
 
 
 class EstadoEnvio(models.TextChoices):
