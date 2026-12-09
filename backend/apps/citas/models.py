@@ -253,6 +253,20 @@ class EnlaceVideoconferencia(AuditableModel):
     token_sesion_hash = models.CharField(max_length=128, blank=True, default="")
     inicio_real = models.DateTimeField(null=True, blank=True)
     fin_real = models.DateTimeField(null=True, blank=True)
+    # PKG-04: estado del aprovisionamiento externo (Google Meet) y contingencias
+    ESTADOS_APROVISIONAMIENTO = [
+        ("PENDIENTE", "Pendiente"),
+        ("LISTO", "Listo"),
+        ("FALLIDO", "Fallido"),
+    ]
+    estado_aprovisionamiento = models.CharField(
+        max_length=10, choices=ESTADOS_APROVISIONAMIENTO, default="LISTO"
+    )
+    intentos_aprovisionamiento = models.PositiveSmallIntegerField(default=0)
+    ultimo_error = models.TextField(blank=True, default="")
+    regenerado_veces = models.PositiveSmallIntegerField(default=0)
+
+    CAMPOS_ESTADO = ("estado_aprovisionamiento",)
 
     class Meta:
         db_table = "TB_ENLACES_VIDEOCONFERENCIA"

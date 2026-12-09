@@ -5,6 +5,7 @@ import { formatoFechaHora, formatoFechaLarga, formatoHora } from '../utils'
 import type { CitaLista, EstadoCita } from '../types'
 import { ETIQUETA_ESTADO, ETIQUETA_MODALIDAD } from '../utils'
 import AccionesCita, { type AccionCita } from './AccionesCita'
+import BotonAbrirSala from '../../telemedicina/components/BotonAbrirSala'
 import { BloqueError, Boton, Cargando, InsigniaEstado, Modal } from './ui'
 
 interface Props {
@@ -98,8 +99,9 @@ export default function ModalDetalleCita({ cita, rol, onAccion, onClose }: Props
             </ol>
           </section>
 
-          <div className="border-t border-slate-200 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
             <AccionesCita cita={d} rol={rol} onAccion={onAccion} ocultarDetalle />
+            <BotonAbrirSala citaId={d.id_cita} modalidad={d.modalidad} estado={d.estado_cita} />
           </div>
         </>
       )}
