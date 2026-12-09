@@ -61,14 +61,14 @@ def obtener_proveedor() -> ProveedorVideoconferencia:
 
 # ═════════════════════ Notificaciones ═════════════════════
 class Notificador:
-    def enviar(self, *, canal: str, destinatario: str, asunto: str, cuerpo: str) -> None:
+    def enviar(self, *, canal: str, destinatario: str, asunto: str, cuerpo: str) -> str | None:
         raise NotImplementedError  # pragma: no cover
 
 
 class NotificadorPorDefecto(Notificador):
     """EMAIL vía SMTP (settings). WHATSAPP/SMS: stub hasta integrar Twilio / WhatsApp Business."""
 
-    def enviar(self, *, canal: str, destinatario: str, asunto: str, cuerpo: str) -> None:
+    def enviar(self, *, canal: str, destinatario: str, asunto: str, cuerpo: str) -> str | None:
         if canal == C.Canal.EMAIL:
             send_mail(asunto, cuerpo, None, [destinatario], fail_silently=False)
             return

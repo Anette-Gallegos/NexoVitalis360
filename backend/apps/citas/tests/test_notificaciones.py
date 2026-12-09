@@ -3,7 +3,7 @@ from unittest import mock
 from uuid import uuid4
 
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.citas import constants as C
@@ -113,13 +113,17 @@ class EnvioTests(_Utiles, TestCase):
         services.enviar_notificacion(n.pk)
         self.assertEqual(mail.outbox[0].subject, "NexoVitalis360 · Cita cancelada")
 
-    def test_virtual_incluye_el_enlace_meet(self):
+    @override_settings(PUBLIC_APP_URL="https://portal.example")
+    def test_virtual_pendiente_incluye_el_portal_autenticado(self):
         p, _ = crear_paciente_habilitado(consentimiento_teleconsulta=True)
         cita = self.confirmada(paciente=p, modalidad=C.Modalidad.VIRTUAL)
         enlace = EnlaceVideoconferencia.objects.get(cita=cita)
+        enlace.estado_aprovisionamiento = "PENDIENTE"
+        enlace.save(update_fields=["estado_aprovisionamiento"])
         n = self.notif(cita, T.CONFIRMACION, CH.EMAIL)
         services.enviar_notificacion(n.pk)
-        self.assertIn(enlace.url_enlace_meet, mail.outbox[0].body)
+        self.assertIn("https://portal.example/citas", mail.outbox[0].body)
+        self.assertNotIn(enlace.url_enlace_meet, mail.outbox[0].body)
 
     def test_presencial_no_incluye_enlace(self):
         cita = self.confirmada()
@@ -153,12 +157,12 @@ class EnvioTests(_Utiles, TestCase):
 
 
 class ReintentosTests(_Utiles, TestCase):
-    def test_backoff_exponencial_y_paso_a_fallido_al_tercer_intento(self):
+    def test_backoff_exponencial_y_paso_a_fallido_tras_tres_reintentos(self):
         cita = self.confirmada()
         n = self.notif(cita, T.CONFIRMACION, CH.EMAIL)
         notificador = self.fallar_notificador()
 
-        for intento, minutos in ((1, 2), (2, 4)):
+        for intento, minutos in ((1, 2), (2, 10), (3, 30)):
             antes = timezone.now()
             with self.assertLogs("apps.citas.services", level="ERROR"):
                 services.enviar_notificacion(n.pk)
@@ -177,8 +181,8 @@ class ReintentosTests(_Utiles, TestCase):
         self.assertEqual(n.estado_envio, C.EstadoEnvio.FALLIDO)
 
         services.enviar_notificacion(n.pk)  # FALLIDO ya no se reintenta
-        self.assertEqual(notificador.enviar.call_count, 3)
-        self.assertEqual(self.operaciones(n), ["INSERT", "UPDATE", "UPDATE", "STATE_CHG"])
+        self.assertEqual(notificador.enviar.call_count, 4)
+        self.assertEqual(self.operaciones(n), ["INSERT", "UPDATE", "UPDATE", "UPDATE", "STATE_CHG"])
 
     def test_un_exito_tras_un_fallo_deja_intentos_en_2(self):
         cita = self.confirmada()

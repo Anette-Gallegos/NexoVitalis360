@@ -8,6 +8,10 @@ import { ITEM_NAV_HC, RUTA_BASE_HC } from './modules/historia_clinica/rutas'
 
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const SeguridadPage = lazy(() => import('./modules/gobernanza/SeguridadPage').then((modulo) => ({ default: modulo.SeguridadPage })))
+const BIPage = lazy(() => import('./modules/gobernanza/BIPage').then((modulo) => ({ default: modulo.BIPage })))
+const AuditoriaPage = lazy(() => import('./modules/gobernanza/OperacionesPage').then((modulo) => ({ default: modulo.AuditoriaPage })))
+const NotificacionesPage = lazy(() => import('./modules/gobernanza/OperacionesPage').then((modulo) => ({ default: modulo.NotificacionesPage })))
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 
 // PKG-01: Filiación y Pre-Triaje
@@ -43,6 +47,10 @@ const CLAVES_IMPLEMENTADAS = new Set([
   'INICIO',
   'PACIENTES',
   'CITAS',
+  'SEGURIDAD',
+  'BI',
+  'AUDITORIA',
+  'NOTIFICACIONES',
   'TELECONSULTA',
   'CALIDAD',
   ...(ITEM_NAV_HC ? [ITEM_NAV_HC.key] : []),
@@ -74,6 +82,10 @@ export default function App() {
             <Route path="pacientes/:id" element={<PacienteDetallePage />} />
 
             <Route path="citas" element={<CitasPage />} />
+            <Route path="gobernanza/seguridad" element={<SeguridadPage />} />
+            <Route path="gobernanza/auditoria" element={<AuditoriaPage />} />
+            <Route path="gobernanza/notificaciones" element={<NotificacionesPage />} />
+            <Route path="gobernanza/bi" element={<BIPage />} />
 
             <Route path="teleconsulta" element={<TeleconsultaPage />} />
             <Route path="teleconsulta/sala/:citaId" element={<TeleconsultaSalaPage />} />

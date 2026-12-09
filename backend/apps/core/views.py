@@ -67,7 +67,7 @@ class RefreshView(APIView):
             .filter(pk=refresh["user_id"], activo=True)
             .first()
         )
-        if usuario is None:
+        if usuario is None or refresh.get("version", "") != usuario.jwt_version:
             return Response({"detail": "Usuario inactivo."}, status=status.HTTP_401_UNAUTHORIZED)
 
         return Response({"access": services.renovar_access(refresh, usuario)})

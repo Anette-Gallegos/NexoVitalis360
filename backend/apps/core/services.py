@@ -68,7 +68,7 @@ def _registrar_fallo(username: str, usuario: Usuario | None) -> None:
 def autenticar(username: str, password: str) -> Usuario:
     clave_bloqueo = _clave_bloqueo(username)
     if cache.get(clave_bloqueo):
-        raise CuentaBloqueada(cache.ttl(clave_bloqueo) or BLOQUEO_SEGUNDOS)
+        raise CuentaBloqueada(getattr(cache, "ttl", lambda key: None)(clave_bloqueo) or BLOQUEO_SEGUNDOS)
 
     usuario = Usuario.objects.select_related("rol").filter(username=username).first()
     if usuario is None:
@@ -91,6 +91,7 @@ def autenticar(username: str, password: str) -> Usuario:
 
 
 def _inyectar_claims(token, usuario: Usuario):
+    token["version"] = usuario.jwt_version
     token["rol"] = usuario.rol.nombre_rol
     token["nivel"] = usuario.rol.nivel_acceso
     return token

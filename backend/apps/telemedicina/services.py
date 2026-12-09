@@ -214,6 +214,20 @@ def _utilizable(enlace) -> bool:
     )
 
 
+def enlace_acceso_para_notificacion(cita):
+    enlace = enlace_de_cita(cita.pk)
+    if _utilizable(enlace):
+        return construir_enlace_acceso(enlace)
+    return None
+
+
+def encuesta_pendiente_de_envio(cita):
+    encuesta = EncuestaSatisfaccion.objects.filter(cita=cita).first()
+    if encuesta and not encuesta.respondida and not encuesta.vencida(rules.ahora()):
+        return encuesta
+    return None
+
+
 def _enlace_utilizable_de(cita):
     enlace = enlace_de_cita(cita.pk)
     if not _utilizable(enlace):
@@ -529,8 +543,8 @@ def programar_encuesta(cita_id):
     if cita is None or cita.estado_cita != K.CITA_ATENDIDA:
         return None, False
     apoderado = cita.paciente.apoderado
-    if apoderado is None:
-        logger.warning("Cita %s sin apoderado: no se programa encuesta.", cita_id)
+    if apoderado is None or not apoderado.esta_activo:
+        logger.warning("Cita %s sin apoderado activo: no se programa encuesta.", cita_id)
         return None, False
 
     with transaction.atomic():
@@ -548,7 +562,8 @@ def programar_encuesta(cita_id):
             persona = apoderado.persona
             destinos = []
             if persona.telefono:
-                destinos.append((K.CANAL_WHATSAPP, persona.telefono))
+                canal = "SMS" if settings.CITAS_CANAL_TELEFONO == "SMS" else K.CANAL_WHATSAPP
+                destinos.append((canal, persona.telefono))
             if persona.email:
                 destinos.append((K.CANAL_EMAIL, persona.email))
             for canal, destino in destinos:

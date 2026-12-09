@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from . import services
 from .models import Usuario
+from .rbac import permisos_iniciales
 
 
 class LoginSerializer(serializers.Serializer):
@@ -14,10 +15,11 @@ class UsuarioSesionSerializer(serializers.ModelSerializer):
     nivel_acceso = serializers.IntegerField(source="rol.nivel_acceso", read_only=True)
     nombre_completo = serializers.SerializerMethodField()
     permisos = serializers.SerializerMethodField()
+    matriz_configurada = serializers.BooleanField(source="rol.matriz_configurada", read_only=True)
 
     class Meta:
         model = Usuario
-        fields = ("id_usuario", "username", "email", "nombre_completo", "rol", "nivel_acceso", "permisos")
+        fields = ("id_usuario", "username", "email", "nombre_completo", "rol", "nivel_acceso", "permisos", "matriz_configurada")
         read_only_fields = fields
 
     def get_nombre_completo(self, obj) -> str:
@@ -26,4 +28,7 @@ class UsuarioSesionSerializer(serializers.ModelSerializer):
         return obj.username
 
     def get_permisos(self, obj) -> list[str]:
-        return services.permisos_de_rol(obj.rol_id)
+        asignados = set(services.permisos_de_rol(obj.rol_id))
+        if not obj.rol.matriz_configurada:
+            asignados.update(permisos_iniciales(obj.rol.nombre_rol))
+        return sorted(asignados)

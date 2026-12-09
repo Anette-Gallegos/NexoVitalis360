@@ -9,6 +9,7 @@ export interface UsuarioSesion {
   rol: string
   nivel_acceso: number
   permisos: string[]
+  matriz_configurada?: boolean
 }
 
 export interface LoginRespuesta {

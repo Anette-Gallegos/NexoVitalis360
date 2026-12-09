@@ -3,6 +3,13 @@ import { NavLink } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { NAV_ITEMS } from '@/config/navigation'
 
+const PERMISOS_GOBERNANZA: Record<string, string> = {
+  SEGURIDAD: 'PKG-06.seguridad',
+  AUDITORIA: 'PKG-06.auditoria',
+  NOTIFICACIONES: 'PKG-06.notificaciones',
+  BI: 'PKG-06.bi',
+}
+
 interface SidenavProps {
   abierto: boolean
   onCerrar: () => void
@@ -11,7 +18,12 @@ interface SidenavProps {
 export default function Sidenav({ abierto, onCerrar }: SidenavProps) {
   const { user } = useAuth()
   const nivel = user?.nivel_acceso ?? 0
-  const visibles = NAV_ITEMS.filter((item) => nivel >= item.minNivel)
+  const visibles = NAV_ITEMS.filter((item) => {
+    if (nivel < item.minNivel) return false
+    const permiso = PERMISOS_GOBERNANZA[item.key]
+    const codigo = permiso ?? (['PKG-01', 'PKG-02', 'PKG-03', 'PKG-04', 'PKG-05'].includes(item.paquete) ? `${item.paquete}.acceso` : undefined)
+    return !user?.matriz_configurada || !codigo || user.permisos.includes(codigo)
+  })
   const grupos = Array.from(new Set(visibles.map((item) => item.grupo)))
 
   return (

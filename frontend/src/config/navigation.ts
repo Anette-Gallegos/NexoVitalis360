@@ -39,6 +39,6 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'NOTIFICACIONES', label: 'Notificaciones', to: '/gobernanza/notificaciones', icon: Bell, minNivel: 60, paquete: 'PKG-06', grupo: 'Gobernanza' },
   { key: 'CALIDAD', label: 'Calidad y Satisfacción', to: '/calidad', icon: Star, minNivel: 80, paquete: 'PKG-04', grupo: 'Gobernanza' },
   { key: 'BI', label: 'BI Gerencial', to: '/gobernanza/bi', icon: BarChart3, minNivel: 80, paquete: 'PKG-06', grupo: 'Gobernanza' },
-  { key: 'AUDITORIA', label: 'Auditoría Forense', to: '/gobernanza/auditoria', icon: ScrollText, minNivel: 100, paquete: 'PKG-06', grupo: 'Gobernanza' },
+  { key: 'AUDITORIA', label: 'Auditoría Forense', to: '/gobernanza/auditoria', icon: ScrollText, minNivel: 60, paquete: 'PKG-06', grupo: 'Gobernanza' },
   { key: 'SEGURIDAD', label: 'Usuarios y RBAC', to: '/gobernanza/seguridad', icon: ShieldCheck, minNivel: 100, paquete: 'PKG-06', grupo: 'Gobernanza' },
 ]

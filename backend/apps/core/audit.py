@@ -6,13 +6,15 @@ Núcleo de auditoría forense.
 - Registro append-only en TB_AUDITORIA_LOGS.
 """
 import json
+from ipaddress import ip_address
 from contextvars import ContextVar
 
 from django.apps import apps
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 
 CAMPOS_SENSIBLES = frozenset(
-    {"password", "password_hash", "token", "token_sesion_hash", "pin_acceso", "url_enlace_meet"}
+    {"password", "password_hash", "token", "token_sesion_hash", "pin_acceso", "jwt_version", "url_enlace_meet"}
 )
 MASCARA = "***"
 MASCARA_CAMBIO = "***[MODIFICADO]"
@@ -41,9 +43,13 @@ def obtener_ip_cliente(request) -> str | None:
     Solo confiar en X-Forwarded-For si hay un proxy inverso propio delante.
     """
     reenviado = request.META.get("HTTP_X_FORWARDED_FOR")
-    if reenviado:
-        return reenviado.split(",")[0].strip() or None
-    return request.META.get("REMOTE_ADDR") or None
+    origen = request.META.get("REMOTE_ADDR")
+    if reenviado and origen in settings.AUDITORIA_PROXIES_CONFIABLES:
+        origen = reenviado.rsplit(",", 1)[-1].strip()
+    try:
+        return str(ip_address(origen))
+    except ValueError:
+        return None
 
 
 # ── Snapshots ──
