@@ -5,4 +5,5 @@ urlpatterns = [
     path("api/v1/filiacion/", include("apps.filiacion.urls")),
     path("api/v1/citas/", include("apps.citas.urls")),
     path("api/v1/historia-clinica/", include("apps.historia_clinica.urls")),
+    path("api/v1/finanzas/", include("apps.finanzas.urls")),
 ]

@@ -149,8 +149,23 @@ class Cita(AuditableModel):
         db_column="id_cita_origen",
         related_name="reprogramaciones",
     )
-    # TB_PAQUETES_SESIONES vive en PKG-05: se guarda el UUID hasta que exista el modelo.
-    id_paquete_usado = models.UUIDField(null=True, blank=True, db_index=True)
+    paquete_usado = models.ForeignKey(
+        "finanzas.PaqueteSesiones",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        db_column="id_paquete_usado",
+        related_name="citas",
+    )
+    sesion_descontada = models.BooleanField(default=False)
+    liquidacion = models.ForeignKey(
+        "finanzas.LiquidacionHonorarios",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        db_column="id_liquidacion",
+        related_name="citas",
+    )
     modalidad = models.CharField(max_length=12, choices=C.Modalidad.choices)
     direccion_domicilio = models.TextField(null=True, blank=True)
     estado_cita = models.CharField(
@@ -180,6 +195,14 @@ class Cita(AuditableModel):
             models.Index(fields=["especialista", "estado_cita"], name="idx_cita_esp_estado"),
             models.Index(fields=["paciente", "estado_cita"], name="idx_cita_pac_estado"),
         ]
+
+    @property
+    def id_paquete_usado(self):
+        return self.paquete_usado_id
+
+    @id_paquete_usado.setter
+    def id_paquete_usado(self, value):
+        self.paquete_usado_id = value
 
     def __str__(self):
         return f"{self.codigo_cita} [{self.estado_cita}]"

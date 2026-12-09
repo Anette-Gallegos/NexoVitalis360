@@ -2,6 +2,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,6 +28,7 @@ INSTALLED_APPS = [
     "apps.filiacion",
     "apps.citas",
     "apps.historia_clinica",
+    "apps.finanzas",
 ]
 
 MIDDLEWARE = [
@@ -146,6 +148,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.citas.tasks.liberar_slots_expirados",
         "schedule": 60.0,
     },
+    "finanzas-vencer-paquetes": {
+        "task": "finanzas.vencer_paquetes",
+        "schedule": crontab(hour=0, minute=5),
+    },
 }
 
 CITAS_DISTRITOS_COBERTURA = [
@@ -159,7 +165,17 @@ CITAS_PRETRIAJE_VIGENCIA_DIAS = 30
 CITAS_MAX_SLOTS_LOTE = 600
 CITAS_PROVEEDOR_VIDEO = "apps.citas.integraciones.GoogleMeetMockProvider"
 CITAS_NOTIFICADOR = "apps.citas.integraciones.NotificadorPorDefecto"
-CITAS_MODELO_PAQUETES = "pagos.PaqueteSesiones"   # label.Modelo de PKG-05
-CITAS_MODELO_PAGOS = "pagos.PagoVoucher"          # label.Modelo de PKG-05
-# SOLO desarrollo hasta que exista PKG-05. `manage.py check --deploy` lo marca como error.
-CITAS_OMITIR_RESPALDO_FINANCIERO = env("CITAS_OMITIR_RESPALDO_FINANCIERO", "0") in ("1", "true", "True")
+CITAS_MODELO_PAQUETES = "finanzas.PaqueteSesiones"
+CITAS_MODELO_PAGOS = "finanzas.PagoVoucher"
+
+# ── PKG-05 (Pagos, Facturación y Honorarios) ──
+SIMULAR_FALLO_SUNAT = env("SIMULAR_FALLO_SUNAT", "0") in ("1", "true", "True")
+FINANZAS_SANDBOX = True
+FINANZAS_UMBRAL_RETENCION_4TA = env("FINANZAS_UMBRAL_RETENCION_4TA", "1500.00")
+FINANZAS_TASA_RETENCION_4TA = env("FINANZAS_TASA_RETENCION_4TA", "0.08")
+FINANZAS_VIGENCIA_PAQUETE_DIAS = int(env("FINANZAS_VIGENCIA_PAQUETE_DIAS", "90"))
+FINANZAS_EMISOR = {
+    "ruc": env("FINANZAS_EMISOR_RUC", "20000000001"),
+    "razon_social": env("FINANZAS_EMISOR_RAZON_SOCIAL", "NexoVitalis360 S.A.C."),
+    "direccion": env("FINANZAS_EMISOR_DIRECCION", "Lima, Perú"),
+}
