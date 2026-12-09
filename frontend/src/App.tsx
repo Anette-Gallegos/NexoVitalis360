@@ -22,6 +22,14 @@ const CitasPage = lazy(() => import('./modules/citas/pages/CitasPage'))
 const HistoriaClinicaPage = lazy(() => import('./modules/historia_clinica/pages/HistoriaClinicaPage'))
 const ExpedientePage = lazy(() => import('./modules/historia_clinica/pages/ExpedientePage'))
 
+// PKG-05: Paquetes, Caja/Facturación SUNAT y Honorarios
+const CajaPagosPage = lazy(() => import('./modules/finanzas/pages/CajaPagosPage'))
+const PaquetesPage = lazy(() => import('./modules/finanzas/pages/PaquetesPage'))
+const HonorariosPage = lazy(() => import('./modules/finanzas/pages/HonorariosPage'))
+
+// Rutas de PKG-05 (se excluyen del mapa de placeholders aunque el menú tenga ítems con esa ruta)
+const RUTAS_FINANZAS = ['/finanzas/caja', '/finanzas/paquetes', '/finanzas/honorarios']
+
 // Ítems del menú que ya tienen página real (el resto muestra el placeholder)
 const CLAVES_IMPLEMENTADAS = new Set(['INICIO', 'PACIENTES', 'CITAS', ...(ITEM_NAV_HC ? [ITEM_NAV_HC.key] : [])])
 const RUTA_HC = RUTA_BASE_HC.replace(/^\//, '')
@@ -47,10 +55,14 @@ export default function App() {
 
             <Route path="citas" element={<CitasPage />} />
 
+            <Route path="finanzas/caja" element={<CajaPagosPage />} />
+            <Route path="finanzas/paquetes" element={<PaquetesPage />} />
+            <Route path="finanzas/honorarios" element={<HonorariosPage />} />
+
             <Route path={RUTA_HC} element={<HistoriaClinicaPage />} />
             <Route path={`${RUTA_HC}/:pacienteId`} element={<ExpedientePage />} />
 
-            {NAV_ITEMS.filter((i) => !CLAVES_IMPLEMENTADAS.has(i.key)).map((i) => (
+            {NAV_ITEMS.filter((i) => !CLAVES_IMPLEMENTADAS.has(i.key) && !RUTAS_FINANZAS.includes(i.to)).map((i) => (
               <Route
                 key={i.key}
                 path={i.to.slice(1)}
