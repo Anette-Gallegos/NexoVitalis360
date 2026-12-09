@@ -15,7 +15,8 @@ HORA_LIMITE_EXCEPCION = time(8, 0)  # hora local America/Lima
 MIN_CARACTERES_MOTIVO_EXCEPCION = 15
 
 # ───────────── Notificaciones ─────────────
-MAX_INTENTOS_NOTIFICACION = 3
+REINTENTOS_NOTIFICACION_MINUTOS = (2, 10, 30)
+MAX_INTENTOS_NOTIFICACION = 1 + len(REINTENTOS_NOTIFICACION_MINUTOS)
 
 
 class EstadoCita(models.TextChoices):

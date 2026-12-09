@@ -273,6 +273,8 @@ class NotificacionCita(AuditableModel):
     intentos = models.PositiveSmallIntegerField(default=0)
     fecha_programada = models.DateTimeField()
     fecha_envio = models.DateTimeField(null=True, blank=True)
+    id_envio_proveedor = models.CharField(max_length=64, blank=True, default="")
+    ultima_consulta_entrega = models.DateTimeField(null=True, blank=True)
 
     CAMPOS_ESTADO = ("estado_envio",)
 

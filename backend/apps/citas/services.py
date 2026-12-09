@@ -323,7 +323,7 @@ def _validar_slot_reservable(horario: Horario) -> None:
 # ═══════════════════════════ Notificaciones (F14) ═══════════════════════════
 def _persona_contacto(cita: Cita) -> Persona | None:
     apoderado = cita.paciente.apoderado
-    return apoderado.persona if apoderado else None
+    return apoderado.persona if apoderado and apoderado.esta_activo else None
 
 
 def _encolar_notificaciones(ids: list[str]) -> None:
@@ -344,7 +344,8 @@ def _crear_notificaciones(
     ahora = timezone.now()
     fecha = fecha_programada or ahora
     creadas: list[NotificacionCita] = []
-    for canal, destino in ((C.Canal.WHATSAPP, persona.telefono), (C.Canal.EMAIL, persona.email)):
+    canal_telefono = C.Canal.SMS if settings.CITAS_CANAL_TELEFONO == "SMS" else C.Canal.WHATSAPP
+    for canal, destino in ((canal_telefono, persona.telefono), (C.Canal.EMAIL, persona.email)):
         if not destino:
             continue
         n = NotificacionCita(
@@ -402,11 +403,27 @@ def _componer_mensaje(n: NotificacionCita) -> tuple[str, str]:
     ):
         enlace = EnlaceVideoconferencia.objects.filter(cita=cita).first()
         if enlace and enlace.url_enlace_meet:
-            cuerpo += f" Enlace: {enlace.url_enlace_meet}"
+            if settings.PUBLIC_APP_URL:
+                cuerpo += f" Portal de citas: {settings.PUBLIC_APP_URL}/citas"
+    elif cita.modalidad == C.Modalidad.PRESENCIAL and cita.horario.consultorio_ubicacion:
+        cuerpo += f" Consultorio: {cita.horario.consultorio_ubicacion}"
+    elif cita.modalidad == C.Modalidad.DOMICILIO and cita.direccion_domicilio:
+        cuerpo += f" Dirección: {cita.direccion_domicilio}"
     return f"NexoVitalis360 · {asunto}", cuerpo
 
 
-def enviar_notificacion(id_notificacion) -> None:
+def programar_fallo_notificacion(notificacion: NotificacionCita) -> None:
+    if notificacion.intentos >= C.MAX_INTENTOS_NOTIFICACION:
+        notificacion.estado_envio = C.EstadoEnvio.FALLIDO
+    else:
+        indice = max(notificacion.intentos - 1, 0)
+        notificacion.estado_envio = C.EstadoEnvio.PENDIENTE
+        notificacion.fecha_programada = timezone.now() + timedelta(
+            minutes=C.REINTENTOS_NOTIFICACION_MINUTOS[indice]
+        )
+
+
+def enviar_notificacion(id_notificacion, *, respetar_programacion=False) -> None:
     """Invocado por Celery. Idempotente: solo procesa notificaciones PENDIENTE."""
     with transaction.atomic():
         n = (
@@ -417,23 +434,27 @@ def enviar_notificacion(id_notificacion) -> None:
         )
         if n is None or n.estado_envio != C.EstadoEnvio.PENDIENTE:
             return
-        if n.tipo_evento == C.TipoEvento.RECORDATORIO_24H and n.cita.estado_cita != C.EstadoCita.CONFIRMADA:
+        if respetar_programacion and n.fecha_programada > timezone.now():
+            return
+        if n.tipo_evento == C.TipoEvento.RECORDATORIO_24H and (
+            n.cita.eliminacion_logica or n.cita.estado_cita != C.EstadoCita.CONFIRMADA
+            or (respetar_programacion and n.cita.horario.inicio_utc <= timezone.now())
+        ):
             n.delete()
             return
         n.intentos += 1
         try:
             asunto, cuerpo = _componer_mensaje(n)
-            integraciones.obtener_notificador().enviar(
+            id_proveedor = integraciones.obtener_notificador().enviar(
                 canal=n.canal, destinatario=n.destinatario, asunto=asunto, cuerpo=cuerpo
             )
+            n.id_envio_proveedor = id_proveedor if isinstance(id_proveedor, str) else ""
+            n.ultima_consulta_entrega = None
             n.estado_envio = C.EstadoEnvio.ENVIADO
             n.fecha_envio = timezone.now()
         except Exception:
             logger.exception("Fallo al enviar notificación %s (intento %s)", n.pk, n.intentos)
-            if n.intentos >= C.MAX_INTENTOS_NOTIFICACION:
-                n.estado_envio = C.EstadoEnvio.FALLIDO
-            else:
-                n.fecha_programada = timezone.now() + timedelta(minutes=2 ** n.intentos)
+            programar_fallo_notificacion(n)
         n.save()
 
 

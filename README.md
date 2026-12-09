@@ -205,3 +205,13 @@ Si no defines `MINIO_ENDPOINT_URL` en `.env`, los archivos (consentimientos firm
 - **Usa siempre `instancia.save()`:** `bulk_create`, `bulk_update` y `QuerySet.update()` no pasan por la auditoría.
 - **SQL crudo:** cita las tablas con comillas dobles (`"TB_USUARIOS"`).
 - **Producción:** Django debe conectarse con un rol de base de datos distinto al propietario de las tablas, para que el `REVOKE` sobre `TB_AUDITORIA_LOGS` sea efectivo.
+
+## 9. Gobernanza (PKG-06)
+
+Las rutas de Gobernanza reutilizan la sesión institucional. Gerencia administra usuarios y la matriz de permisos. La matriz controla el acceso a los módulos y cada módulo conserva sus reglas por rol, área y titularidad. Al suspender una cuenta o cambiar su contraseña se revocan sus sesiones anteriores.
+
+El monitor permite reencolar mensajes fallidos. Celery Beat concilia los recordatorios cada 15 minutos y despacha las filas pendientes cada minuto. La política aplica un primer intento y hasta tres reintentos a los 2, 10 y 30 minutos. La recepción identifica los fallos desde el monitor. Para envíos reales se configura SMTP o `apps.gobernanza.mensajeria.NotificadorTwilio` con las variables de `.env.example`. WhatsApp requiere un remitente autorizado y una plantilla institucional para los envíos que inicie la institución. El canal telefónico predeterminado es WhatsApp y puede cambiarse a SMS mediante `CITAS_CANAL_TELEFONO`. El adaptador de desarrollo simula ambos canales. Beat consulta el estado de entrega de los mensajes Twilio.
+
+Las notificaciones virtuales pueden incluir un enlace al portal autenticado mediante `PUBLIC_APP_URL`. El control específico de admisión de teleconsulta corresponde a PKG-04. La auditoría usa la IP de conexión y admite la IP reenviada cuando el proxy inmediato figura en `AUDITORIA_PROXIES_CONFIABLES`.
+
+El BI usa períodos en hora de Lima. En ocupación, un filtro de modalidad restringe los slots ocupados, cuya base son los slots habilitados. El reporte usa la fecha de emisión para comprobantes aceptados por SUNAT y el mes liquidado para honorarios. Para períodos parciales o filtros por modalidad, el neto se prorratea según los honorarios de las citas incluidas en el detalle. El CSAT se presenta como no disponible hasta integrar las encuestas de PKG-04.

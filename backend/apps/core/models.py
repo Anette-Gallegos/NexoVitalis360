@@ -68,6 +68,7 @@ class Rol(AuditableModel):
     nombre_rol = models.CharField(max_length=100, unique=True)
     descripcion = models.TextField(blank=True, default="")
     nivel_acceso = models.IntegerField()
+    matriz_configurada = models.BooleanField(default=False)
 
     class Meta:
         db_table = "TB_ROLES"
@@ -158,6 +159,7 @@ class Usuario(AuditableModel, AbstractBaseUser):
     password = models.CharField(max_length=255, db_column="password_hash")  # Argon2id
     last_login = models.DateTimeField(null=True, blank=True, db_column="ultimo_acceso")
     activo = models.BooleanField(default=True)
+    jwt_version = models.CharField(max_length=32, default="", editable=False)
 
     USERNAME_FIELD = "username"
     REQUIRED_FIELDS = ["email"]

@@ -17,7 +17,7 @@ def aprovisionar_enlace_meet(self, id_cita: str):
 
 @shared_task
 def enviar_notificacion(id_notificacion: str):
-    services.enviar_notificacion(id_notificacion)
+    services.enviar_notificacion(id_notificacion, respetar_programacion=True)
 
 
 @shared_task

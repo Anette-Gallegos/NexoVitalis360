@@ -29,7 +29,10 @@ INSTALLED_APPS = [
     "apps.citas",
     "apps.historia_clinica",
     "apps.finanzas",
+    "apps.gobernanza",
 ]
+
+AUDITORIA_PROXIES_CONFIABLES = set(filter(None, env("AUDITORIA_PROXIES_CONFIABLES", "").split(",")))
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -75,6 +78,12 @@ CACHES = {
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
 # ── DRF + JWT ──
@@ -140,6 +149,14 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", _REDIS_URL)
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", _REDIS_URL)
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
+    "gobernanza-reconciliar-recordatorios": {
+        "task": "apps.gobernanza.tasks.reconciliar_recordatorios",
+        "schedule": crontab(minute="*/15"),
+    },
+    "gobernanza-verificar-entregas": {
+        "task": "apps.gobernanza.tasks.verificar_entregas",
+        "schedule": crontab(minute="*/5"),
+    },
     "citas-despachar-notificaciones": {
         "task": "apps.citas.tasks.despachar_notificaciones_pendientes",
         "schedule": 60.0,
@@ -164,7 +181,21 @@ CITAS_DISTRITOS_COBERTURA = [
 CITAS_PRETRIAJE_VIGENCIA_DIAS = 30
 CITAS_MAX_SLOTS_LOTE = 600
 CITAS_PROVEEDOR_VIDEO = "apps.citas.integraciones.GoogleMeetMockProvider"
-CITAS_NOTIFICADOR = "apps.citas.integraciones.NotificadorPorDefecto"
+CITAS_NOTIFICADOR = env("CITAS_NOTIFICADOR", "apps.citas.integraciones.NotificadorPorDefecto")
+CITAS_CANAL_TELEFONO = env("CITAS_CANAL_TELEFONO", "WHATSAPP")
+PUBLIC_APP_URL = env("PUBLIC_APP_URL", "").rstrip("/")
+TWILIO_ACCOUNT_SID = env("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = env("TWILIO_AUTH_TOKEN", "")
+TWILIO_WHATSAPP_FROM = env("TWILIO_WHATSAPP_FROM", "")
+TWILIO_SMS_FROM = env("TWILIO_SMS_FROM", "")
+TWILIO_WHATSAPP_CONTENT_SID = env("TWILIO_WHATSAPP_CONTENT_SID", "")
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "1") == "1"
+EMAIL_TIMEOUT = 8
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "notificaciones@nexovitalis.pe")
 CITAS_MODELO_PAQUETES = "finanzas.PaqueteSesiones"
 CITAS_MODELO_PAGOS = "finanzas.PagoVoucher"
 
