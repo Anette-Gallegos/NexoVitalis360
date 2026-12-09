@@ -6,6 +6,7 @@ MODULOS_API = {
     "filiacion": "PKG-01",
     "citas": "PKG-02",
     "historia-clinica": "PKG-03",
+    "telemedicina": "PKG-04",
     "finanzas": "PKG-05",
 }
 ALCANCES_GOBERNANZA = {

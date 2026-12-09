@@ -381,7 +381,18 @@ def _anular_recordatorios_pendientes(cita: Cita) -> None:
         n.delete()  # baja lógica auditada
 
 
-def _componer_mensaje(n: NotificacionCita) -> tuple[str, str]:
+def _componer_mensaje(n: NotificacionCita, encuesta=None) -> tuple[str, str]:
+    from apps.telemedicina import services as telemedicina
+
+    if n.tipo_evento == C.TipoEvento.ENCUESTA:
+        enlace = telemedicina.construir_enlace_encuesta(encuesta)
+        return "NexoVitalis360 · Encuesta de satisfacción", f"Su opinión sobre la atención es importante. Encuesta: {enlace}"
+    if n.tipo_evento == C.TipoEvento.ALERTA_CALIDAD:
+        return (
+            "NexoVitalis360 · Alerta de calidad",
+            f"La cita {n.cita.codigo_cita} recibió una calificación baja. El detalle está disponible en Calidad y Satisfacción.",
+        )
+
     cita = n.cita
     inicio = cita.horario.inicio_local
     cuando = f"{inicio:%d/%m/%Y} a las {inicio:%H:%M}"
@@ -401,10 +412,11 @@ def _componer_mensaje(n: NotificacionCita) -> tuple[str, str]:
         C.TipoEvento.CONFIRMACION,
         C.TipoEvento.RECORDATORIO_24H,
     ):
-        enlace = EnlaceVideoconferencia.objects.filter(cita=cita).first()
-        if enlace and enlace.url_enlace_meet:
-            if settings.PUBLIC_APP_URL:
-                cuerpo += f" Portal de citas: {settings.PUBLIC_APP_URL}/citas"
+        acceso = telemedicina.enlace_acceso_para_notificacion(cita)
+        if acceso:
+            cuerpo += f" Acceso a la teleconsulta: {acceso}"
+        elif settings.PUBLIC_APP_URL:
+            cuerpo += f" Portal de citas: {settings.PUBLIC_APP_URL}/citas"
     elif cita.modalidad == C.Modalidad.PRESENCIAL and cita.horario.consultorio_ubicacion:
         cuerpo += f" Consultorio: {cita.horario.consultorio_ubicacion}"
     elif cita.modalidad == C.Modalidad.DOMICILIO and cita.direccion_domicilio:
@@ -442,9 +454,18 @@ def enviar_notificacion(id_notificacion, *, respetar_programacion=False) -> None
         ):
             n.delete()
             return
+        encuesta = None
+        if n.tipo_evento == C.TipoEvento.ENCUESTA:
+            from apps.telemedicina.services import encuesta_pendiente_de_envio
+
+            encuesta = encuesta_pendiente_de_envio(n.cita)
+            if encuesta is None:
+                n.estado_envio = C.EstadoEnvio.FALLIDO
+                n.save(update_fields=["estado_envio"])
+                return
         n.intentos += 1
         try:
-            asunto, cuerpo = _componer_mensaje(n)
+            asunto, cuerpo = _componer_mensaje(n, encuesta)
             id_proveedor = integraciones.obtener_notificador().enviar(
                 canal=n.canal, destinatario=n.destinatario, asunto=asunto, cuerpo=cuerpo
             )

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from io import BytesIO
 
-from django.db.models import Count, Exists, OuterRef, Q, Subquery, Sum
+from django.db.models import Avg, Count, Exists, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
@@ -20,6 +20,7 @@ from apps.citas.models import Cita, Horario
 from apps.filiacion.models import Paciente, Pretriaje
 from apps.finanzas.constants import EstadoSunat
 from apps.finanzas.models import ComprobantePago, LiquidacionHonorarios
+from apps.telemedicina.models import EncuestaSatisfaccion
 
 from apps.core.rbac import ALCANCES_GOBERNANZA, AREAS
 
@@ -114,12 +115,28 @@ def calcular(filtros):
         total_alertas += 1
         riesgos.update({str(condicion) for condicion in condiciones} or {"Sin condición registrada"})
 
+    encuestas = EncuestaSatisfaccion.objects.filter(
+        cita_id__in=citas.values("pk"),
+        fecha_respuesta__isnull=False,
+    )
+    calidad = encuestas.aggregate(
+        csat_atencion=Avg("puntuacion_atencion"),
+        csat_plataforma=Avg("puntuacion_plataforma"),
+        encuestas_respondidas=Count("pk"),
+    )
+    atencion, plataforma = calidad["csat_atencion"], calidad["csat_plataforma"]
+    csat = None if atencion is None or plataforma is None else round((atencion + plataforma) / 2, 2)
+    for campo in ("csat_atencion", "csat_plataforma"):
+        if calidad[campo] is not None:
+            calidad[campo] = round(calidad[campo], 2)
+
     return {
         "ocupacion": porcentaje(ocupados.count(), horarios.count()),
         "ausentismo": porcentaje(ausentes, ausentes + estados.get(EstadoCita.ATENDIDA, 0)),
         "ingresos": sum(facturado.values(), Decimal(0)),
         "honorarios": sum(honorarios.values(), Decimal(0)),
-        "csat": None,
+        "csat": csat,
+        **calidad,
         "alertas_rojas": total_alertas,
         "riesgos": dict(riesgos),
         "estados": estados,
@@ -163,7 +180,10 @@ def tablas_reporte(datos, filtros):
             ("Ausentismo (%)", datos["ausentismo"]),
             ("Ingresos facturados (PEN)", datos["ingresos"]),
             ("Honorarios liquidados (PEN)", datos["honorarios"]),
-            ("Satisfacción (CSAT)", datos["csat"]),
+            ("Satisfacción (CSAT sobre 5)", datos["csat"]),
+            ("CSAT de atención", datos["csat_atencion"]),
+            ("CSAT de plataforma", datos["csat_plataforma"]),
+            ("Encuestas respondidas", datos["encuestas_respondidas"]),
             ("Pacientes con alerta roja", datos["alertas_rojas"]),
         ],
         [("Mes", "Ingresos (PEN)", "Honorarios (PEN)")] + [
@@ -229,5 +249,6 @@ class BI(VistaGobernanza, APIView):
         if self.operacion == "series":
             return Response({clave: datos[clave] for clave in ("mensual", "estados", "demanda", "riesgos")})
         return Response({clave: datos[clave] for clave in (
-            "ocupacion", "ausentismo", "ingresos", "honorarios", "csat", "alertas_rojas", "riesgos"
+            "ocupacion", "ausentismo", "ingresos", "honorarios", "csat", "csat_atencion",
+            "csat_plataforma", "encuestas_respondidas", "alertas_rojas", "riesgos"
         )})

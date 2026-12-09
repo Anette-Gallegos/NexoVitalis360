@@ -96,7 +96,7 @@ export function NotificacionesPage() {
   return <Pagina titulo="Monitor de notificaciones">
     <Filtros aplicar={(valores) => { setFiltros(valores); cambiar(1) }} campos={[
       { id: 'estado_envio', titulo: 'Estado', opciones: opciones(['PENDIENTE', 'ENVIADO', 'ENTREGADO', 'FALLIDO']) },
-      { id: 'tipo_evento', titulo: 'Evento', opciones: opciones(['CONFIRMACION', 'RECORDATORIO_24H', 'REPROGRAMACION', 'CANCELACION', 'ALERTA_ROJA']) },
+      { id: 'tipo_evento', titulo: 'Evento', opciones: opciones(['CONFIRMACION', 'RECORDATORIO_24H', 'REPROGRAMACION', 'CANCELACION', 'ALERTA_ROJA', 'ENCUESTA', 'ALERTA_CALIDAD']) },
       { id: 'canal', titulo: 'Canal', opciones: opciones(['WHATSAPP', 'EMAIL', 'SMS']) },
       { id: 'cita_id', titulo: 'UUID de la cita' },
     ]} />

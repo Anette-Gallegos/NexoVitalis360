@@ -9,6 +9,9 @@ type Resumen = {
   ingresos: number
   honorarios: number
   csat: number | null
+  csat_atencion: number | null
+  csat_plataforma: number | null
+  encuestas_respondidas: number
   alertas_rojas: number
 }
 type Series = {
@@ -58,11 +61,16 @@ export function BIPage() {
         ['Ausentismo', kpis.ausentismo == null ? 'Sin datos' : `${kpis.ausentismo} %`],
         ['Ingresos facturados', soles.format(kpis.ingresos)],
         ['Honorarios liquidados', soles.format(kpis.honorarios)],
-        ['Satisfacción (CSAT)', kpis.csat ?? 'No disponible'],
+        ['Satisfacción (CSAT)', kpis.csat == null ? 'No disponible' : `${kpis.csat} / 5`],
         ['Pacientes con alerta roja', kpis.alertas_rojas],
       ].map(([etiqueta, valor]) => <div className={panel} key={etiqueta}>
         <dt className="text-sm text-slate-600">{etiqueta}</dt>
         <dd className="mt-1 text-xl font-semibold tabular-nums">{valor}</dd>
+        {etiqueta === 'Satisfacción (CSAT)' && kpis.csat != null && (
+          <dd className="mt-1 text-sm text-slate-600">
+            Atención {kpis.csat_atencion} · Plataforma {kpis.csat_plataforma} · Respuestas {kpis.encuestas_respondidas}
+          </dd>
+        )}
       </div>)}
     </dl>}
     {series.data && <Graficos datos={series.data} />}

@@ -114,10 +114,12 @@ class EnvioTests(_Utiles, TestCase):
         self.assertEqual(mail.outbox[0].subject, "NexoVitalis360 · Cita cancelada")
 
     @override_settings(PUBLIC_APP_URL="https://portal.example")
-    def test_virtual_incluye_el_portal_autenticado(self):
+    def test_virtual_pendiente_incluye_el_portal_autenticado(self):
         p, _ = crear_paciente_habilitado(consentimiento_teleconsulta=True)
         cita = self.confirmada(paciente=p, modalidad=C.Modalidad.VIRTUAL)
         enlace = EnlaceVideoconferencia.objects.get(cita=cita)
+        enlace.estado_aprovisionamiento = "PENDIENTE"
+        enlace.save(update_fields=["estado_aprovisionamiento"])
         n = self.notif(cita, T.CONFIRMACION, CH.EMAIL)
         services.enviar_notificacion(n.pk)
         self.assertIn("https://portal.example/citas", mail.outbox[0].body)

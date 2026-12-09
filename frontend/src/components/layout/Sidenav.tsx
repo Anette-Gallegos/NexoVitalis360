@@ -21,7 +21,7 @@ export default function Sidenav({ abierto, onCerrar }: SidenavProps) {
   const visibles = NAV_ITEMS.filter((item) => {
     if (nivel < item.minNivel) return false
     const permiso = PERMISOS_GOBERNANZA[item.key]
-    const codigo = permiso ?? (['PKG-01', 'PKG-02', 'PKG-03', 'PKG-05'].includes(item.paquete) ? `${item.paquete}.acceso` : undefined)
+    const codigo = permiso ?? (['PKG-01', 'PKG-02', 'PKG-03', 'PKG-04', 'PKG-05'].includes(item.paquete) ? `${item.paquete}.acceso` : undefined)
     return !user?.matriz_configurada || !codigo || user.permisos.includes(codigo)
   })
   const grupos = Array.from(new Set(visibles.map((item) => item.grupo)))

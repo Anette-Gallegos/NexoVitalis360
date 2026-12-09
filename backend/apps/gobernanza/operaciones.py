@@ -12,6 +12,7 @@ from apps.citas import constants as C
 from apps.citas.models import NotificacionCita
 from apps.citas.services import _encolar_notificaciones
 from apps.core.models import AuditoriaLog
+from apps.telemedicina.services import encuesta_pendiente_de_envio
 
 from apps.core.rbac import ALCANCES_GOBERNANZA, AREAS, RECEPCION
 
@@ -134,6 +135,8 @@ class ReintentarNotificacion(VistaGobernanza, generics.GenericAPIView):
             raise ValidationError("El reenvío solo está disponible para envíos fallidos.")
         if fila.tipo_evento == C.TipoEvento.RECORDATORIO_24H and fila.cita.estado_cita != C.EstadoCita.CONFIRMADA:
             raise ValidationError("El recordatorio requiere una cita confirmada.")
+        if fila.tipo_evento == C.TipoEvento.ENCUESTA and encuesta_pendiente_de_envio(fila.cita) is None:
+            raise ValidationError("El reenvío requiere una encuesta pendiente y vigente.")
         fila.estado_envio = C.EstadoEnvio.PENDIENTE
         fila.intentos = 0
         fila.fecha_envio = None
