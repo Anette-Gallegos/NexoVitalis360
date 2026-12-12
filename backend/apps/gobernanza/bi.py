@@ -148,6 +148,17 @@ def calcular(filtros):
     }
 
 
+def _item_en_rango(item, inicio, fin):
+    for clave in ("fecha", "fecha_liquidacion", "creado_en", "periodo"):
+        valor = item.get(clave)
+        if valor:
+            texto = str(valor)
+            if len(texto) == 7:
+                return inicio[:7] <= texto <= fin[:7]
+            return inicio <= texto[:10] <= fin
+    return True
+
+
 def honorarios_por_mes(alcance, desde, hasta, modalidad):
     liquidaciones = LiquidacionHonorarios.objects.filter(
         alcance, periodo_mes_anio__range=(desde.strftime("%Y-%m"), hasta.strftime("%Y-%m"))
@@ -162,10 +173,18 @@ def honorarios_por_mes(alcance, desde, hasta, modalidad):
     for fila in liquidaciones.values("periodo_mes_anio", "detalle", "monto_bruto", "monto_neto"):
         if not fila["monto_bruto"]:
             continue
+        items = [
+            item for item in (fila["detalle"] or [])
+            if isinstance(item, dict) and "honorario" in item
+        ]
+        if not items:
+            if not modalidad:
+                totales[fila["periodo_mes_anio"]] += fila["monto_neto"]
+            continue
         bruto_filtrado = sum(
-            Decimal(item["honorario"]) for item in fila["detalle"]
-            if inicio <= item["fecha"] <= fin
-            and (not modalidad or item["modalidad"] == modalidad)
+            Decimal(str(item["honorario"])) for item in items
+            if _item_en_rango(item, inicio, fin)
+            and (not modalidad or item.get("modalidad") == modalidad)
         )
         totales[fila["periodo_mes_anio"]] += (bruto_filtrado * fila["monto_neto"] / fila["monto_bruto"]).quantize(Decimal("0.01"))
     return totales

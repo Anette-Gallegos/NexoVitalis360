@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import date, timedelta
+from decimal import Decimal
 from io import BytesIO
 from unittest.mock import patch
 
@@ -17,6 +18,7 @@ from apps.citas.tasks import enviar_notificacion
 from apps.citas.tests.base import CitasTestMixin
 from apps.core import services
 from apps.core.models import AuditoriaInmutableError, AuditoriaLog, Permiso, Rol, RolPermiso, Usuario
+from apps.finanzas.models import LiquidacionHonorarios
 
 from apps.telemedicina import services as telemedicina
 from apps.telemedicina.tests import TelemedicinaBase, crear_usuario
@@ -220,3 +222,49 @@ class IntegracionTelemedicinaTests(TelemedicinaBase):
         with self.captureOnCommitCallbacks(execute=True):
             RolPermiso.objects.create(rol=rol, permiso=Permiso.objects.get(codigo_permiso="PKG-04.acceso"))
         self.assertEqual(self.client.get(endpoint).status_code, 200)
+
+
+@override_settings(CACHES=MEMORIA)
+class BIHonorariosTests(CitasTestMixin, TestCase):
+    def test_bi_resumen_y_series_soportan_detalle_sin_fecha_y_claves_alternativas(self):
+        gerente = crear_usuario("Gerente General", nivel=100)
+        api = APIClient()
+        api.force_authenticate(gerente)
+
+        LiquidacionHonorarios.objects.create(
+            especialista=self.especialista,
+            periodo_mes_anio="2026-03",
+            total_citas_atendidas=3,
+            monto_bruto=Decimal("300.00"),
+            retencion_impuesto=Decimal("24.00"),
+            monto_neto=Decimal("276.00"),
+            detalle=[{"origen": "Citas atendidas demo", "cantidad": 3}],
+        )
+        LiquidacionHonorarios.objects.create(
+            especialista=self.especialista,
+            periodo_mes_anio="2026-04",
+            total_citas_atendidas=3,
+            monto_bruto=Decimal("300.00"),
+            retencion_impuesto=Decimal("0.00"),
+            monto_neto=Decimal("300.00"),
+            detalle=[
+                {"fecha": "2026-04-05", "modalidad": "PRESENCIAL", "honorario": "100.00"},
+                {"fecha_liquidacion": "2026-04-10T11:00:00Z", "modalidad": "VIRTUAL", "honorario": "100.00"},
+                {"periodo": "2026-04", "modalidad": "VIRTUAL", "honorario": "100.00"},
+            ],
+        )
+
+        filtros = {"fecha_desde": date(2026, 1, 1).isoformat(), "fecha_hasta": date(2026, 4, 15).isoformat()}
+        resumen = api.get("/api/v1/gobernanza/bi/resumen-kpis/", filtros)
+        self.assertEqual(resumen.status_code, 200)
+        self.assertEqual(Decimal(str(resumen.data["honorarios"])), Decimal("576.00"))
+
+        series = api.get("/api/v1/gobernanza/bi/series-mensuales/", filtros)
+        self.assertEqual(series.status_code, 200)
+        por_mes = {fila["mes"]: Decimal(str(fila["honorarios"])) for fila in series.data["mensual"]}
+        self.assertEqual(por_mes["2026-03"], Decimal("276.00"))
+        self.assertEqual(por_mes["2026-04"], Decimal("300.00"))
+
+        resumen_virtual = api.get("/api/v1/gobernanza/bi/resumen-kpis/", {**filtros, "modalidad": "VIRTUAL"})
+        self.assertEqual(resumen_virtual.status_code, 200)
+        self.assertEqual(Decimal(str(resumen_virtual.data["honorarios"])), Decimal("200.00"))
